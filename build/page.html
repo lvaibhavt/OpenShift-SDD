@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenShift on OCI – SDD Generator</title>
+<style>
+  :root { --ink:#312D2A; --muted:#6F6964; --line:#D6D2CD; --bg:#FAF9F7; --accent:#C74634; --oci:#AE562C; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#312D2A; color:#fff; padding:18px 32px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header p { margin:4px 0 0; color:#D6D2CD; font-size:13px; }
+  main { max-width:1080px; margin:0 auto; padding:24px 24px 80px; }
+  section.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:18px 22px; margin-bottom:16px; }
+  section.card h2 { margin:0 0 4px; font-size:16px; }
+  section.card .hint { margin:0 0 12px; color:var(--muted); font-size:12.5px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px 16px; }
+  .grid.two { grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:600; color:var(--muted); }
+  label.check { flex-direction:row; align-items:center; gap:8px; font-weight:500; color:var(--ink); }
+  input, select, textarea { font:inherit; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:7px 9px; background:#fff; font-weight:400; }
+  textarea { min-height:70px; resize:vertical; }
+  .full { grid-column:1 / -1; }
+  .pool { border:1px dashed var(--line); border-radius:6px; padding:12px; }
+  .pool h3 { margin:0 0 8px; font-size:13px; }
+  .hidden { display:none !important; }
+  .bar { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 24px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; box-shadow:0 -2px 8px rgba(0,0,0,.05); }
+  button { font:inherit; border:0; border-radius:5px; padding:9px 18px; cursor:pointer; background:#E8E5E1; color:var(--ink); }
+  button.primary { background:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  #result { margin-top:8px; }
+  #result .doc { background:#fff; border:1px solid var(--line); border-radius:8px; padding:28px 36px; }
+  #result .doc h1 { font-size:22px; } #result .doc h2 { font-size:17px; margin-top:26px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  #result .doc table { border-collapse:collapse; margin:8px 0 14px; width:100%; font-size:13px; }
+  #result .doc th, #result .doc td { border:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
+  #result .doc th { background:#F5F4F2; }
+  #result .doc img, #result .doc .svgwrap svg { max-width:100%; height:auto; border:1px solid var(--line); border-radius:4px; margin:6px 0; }
+  .status { text-align:center; color:var(--muted); font-size:13px; margin:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Red Hat OpenShift on OCI – Solution Definition Document generator</h1>
+  <p>Fill in what applies, click <b>Preview SDD</b> to check it, then <b>Generate SDD</b>. The SDD (Markdown + HTML), its Oracle-icon diagrams and your inputs are saved into the output folder you choose – pick this page's own folder the first time.</p>
+</header>
+<main>
+<form id="f" onsubmit="return false">
+
+<section class="card">
+  <h2>1. Customer and document</h2>
+  <p class="hint">Basic details for the document control section.</p>
+  <div class="grid">
+    <label>Customer name<input name="customer.name" placeholder="e.g. Example Bank" required></label>
+    <label>Industry<input name="customer.industry" placeholder="e.g. Banking"></label>
+    <label>Headquarters / location<input name="customer.location" placeholder="e.g. Frankfurt, Germany"></label>
+    <label>Document author<input name="customer.author" placeholder="Name Surname"></label>
+    <label class="full">Team (one per line: Name | E-mail | Role | Company)
+      <textarea name="team" placeholder="Jane Doe | jane@example.com | Cloud Architect | Oracle"></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. Business context</h2>
+  <p class="hint">Short and in the customer's words. Goals: one per line.</p>
+  <div class="grid two">
+    <label class="full">Business context<textarea name="business_context" placeholder="Who the customer is, what they run today, and what triggered this project."></textarea></label>
+    <label class="full">Business goals<textarea name="business_goals" placeholder="Exit the data center by Q4&#10;Reduce infrastructure cost"></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>3. Use case and deployment</h2>
+  <p class="hint">The use case decides which sections and diagrams go into the SDD.</p>
+  <div class="grid">
+    <label>Use case
+      <select name="use_case" id="use_case">
+        <option value="greenfield">Greenfield / modernisation</option>
+        <option value="migration">Migration to OCI</option>
+        <option value="dr">Disaster recovery on OCI</option>
+        <option value="hybrid">Hybrid (on-premises + OCI)</option>
+        <option value="ai">AI / GPU workloads</option>
+      </select></label>
+    <label>Deployment
+      <select name="deployment">
+        <option value="public">OCI public region</option>
+        <option value="sovereign">OCI EU Sovereign Cloud</option>
+        <option value="drcc">OCI Dedicated Region (DRCC)</option>
+        <option value="c3">Compute Cloud@Customer (C3)</option>
+      </select></label>
+    <label>Primary OCI region<input name="region" list="regions" placeholder="e.g. eu-frankfurt-1"></label>
+    <label>OpenShift version<input name="ocp_version" list="versions" placeholder="e.g. 4.18"></label>
+    <label>Installation method
+      <select name="install">
+        <option value="assisted">Assisted Installer (recommended)</option>
+        <option value="agent_connected">Agent-based (connected)</option>
+        <option value="agent_disconnected">Agent-based (disconnected / air-gapped)</option>
+      </select></label>
+  </div>
+</section>
+
+<section class="card" id="sec-current">
+  <h2>4. Current state</h2>
+  <p class="hint">What the customer has today, at a high level. Used for the current-state diagram.</p>
+  <label class="check" id="current-toggle-wrap"><input type="checkbox" name="current.enabled" id="current_enabled"> Customer has an existing platform to describe</label>
+  <div class="grid" id="current-fields" style="margin-top:10px">
+    <label>Platform
+      <select name="current.platform">
+        <option value="">– select –</option>
+        <option value="baremetal">OpenShift on bare metal</option>
+        <option value="vmware">OpenShift on VMware vSphere</option>
+        <option value="othervirt">OpenShift on other virtualization</option>
+        <option value="aws">OpenShift on AWS</option>
+        <option value="azure">OpenShift on Azure</option>
+        <option value="k8s">Other Kubernetes</option>
+        <option value="other">Other</option>
+      </select></label>
+    <label>Location<input name="current.location" placeholder="e.g. Frankfurt DC"></label>
+    <label>OpenShift version<input name="current.version" placeholder="e.g. 4.14"></label>
+    <label>Control-plane nodes<input type="number" min="1" name="current.masters" placeholder="e.g. 3"></label>
+    <label>Worker nodes<input type="number" min="0" name="current.workers" placeholder="e.g. 6"></label>
+    <label>vCPU per worker<input type="number" min="1" name="current.cpu" placeholder="e.g. 16"></label>
+    <label>Memory GB per worker<input type="number" min="1" name="current.mem" placeholder="e.g. 64"></label>
+    <label>Persistent storage<input name="current.storage" list="curstorage" placeholder="e.g. ODF, Portworx, NFS"></label>
+    <label>Image registry<input name="current.registry" placeholder="e.g. Quay, internal"></label>
+    <label>Monitoring<input name="current.monitoring" placeholder="e.g. Prometheus / Grafana"></label>
+    <label class="full">Anything else (free text – appears in the diagram and document)
+      <textarea name="current.notes" placeholder="e.g. Two clusters (prod and test), ~40 namespaces, Oracle DB outside the cluster."></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>5. Target cluster on OCI</h2>
+  <p class="hint">Control plane is always 3 nodes. Add pools only if needed.</p>
+  <div class="grid two">
+    <div class="pool">
+      <h3>Control plane</h3>
+      <div class="grid">
+        <label>Cluster layout
+          <select name="cp.mode">
+            <option value="standard">Standard (3 control plane + workers)</option>
+            <option value="compact">Compact (3 nodes run everything)</option>
+          </select></label>
+        <label>Shape<select name="cp.shape" class="shape-std"></select></label>
+        <label>OCPU per node<input type="number" min="1" name="cp.ocpu" value="4"></label>
+        <label>Memory GB per node<input type="number" min="1" name="cp.mem" value="16"></label>
+      </div>
+    </div>
+    <div class="pool" id="pool-workers">
+      <h3>Worker nodes</h3>
+      <div class="grid">
+        <label>Count<input type="number" min="2" name="workers.count" value="3"></label>
+        <label>Shape<select name="workers.shape" class="shape-std"></select></label>
+        <label>OCPU per node<input type="number" min="1" name="workers.ocpu" value="8"></label>
+        <label>Memory GB per node<input type="number" min="1" name="workers.mem" value="32"></label>
+        <label>Boot volume GB<input type="number" min="100" name="workers.boot_gb" value="120"></label>
+      </div>
+    </div>
+    <div class="pool">
+      <h3><label class="check"><input type="checkbox" name="bm.enabled" data-toggle="bm-f"> Bare metal worker pool</label></h3>
+      <div class="grid hidden" id="bm-f">
+        <label>Count<input type="number" min="1" name="bm.count" value="3"></label>
+        <label>Shape<select name="bm.shape" class="shape-bm"></select></label>
+      </div>
+    </div>
+    <div class="pool">
+      <h3><label class="check"><input type="checkbox" name="gpu.enabled" id="gpu_enabled" data-toggle="gpu-f"> GPU worker pool</label></h3>
+      <div class="grid hidden" id="gpu-f">
+        <label>Count<input type="number" min="1" name="gpu.count" value="2"></label>
+        <label>Shape<select name="gpu.shape" class="shape-gpu"></select></label>
+        <label class="check"><input type="checkbox" name="gpu.openshift_ai"> Red Hat OpenShift AI</label>
+      </div>
+    </div>
+    <div class="pool">
+      <h3><label class="check"><input type="checkbox" name="infra.enabled" data-toggle="infra-f"> Infra nodes (router, registry, monitoring)</label></h3>
+      <div class="grid hidden" id="infra-f">
+        <label>Count<input type="number" min="1" name="infra.count" value="3"></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>6. Storage and network</h2>
+  <div class="grid">
+    <label>Persistent storage
+      <select name="storage.type">
+        <option value="block">OCI Block Volume CSI</option>
+        <option value="fss">Block Volume CSI + File Storage CSI</option>
+        <option value="odf">OpenShift Data Foundation</option>
+        <option value="portworx">Portworx Enterprise</option>
+      </select></label>
+    <label>Persistent capacity GB<input type="number" min="0" name="storage.capacity_gb" value="1024"></label>
+    <label>Application exposure
+      <select name="network.exposure">
+        <option value="private">Private only</option>
+        <option value="public">Public (internet load balancer)</option>
+      </select></label>
+    <label>VCN CIDR<input name="network.vcn_cidr" placeholder="e.g. 10.20.0.0/16"></label>
+    <label>On-premises connectivity
+      <select name="network.connectivity" id="conn">
+        <option value="none">None</option>
+        <option value="vpn">Site-to-site IPSec VPN</option>
+        <option value="fastconnect">FastConnect</option>
+        <option value="both">FastConnect + VPN backup</option>
+      </select></label>
+    <label id="fcbw">FastConnect bandwidth
+      <select name="network.fc_bw">
+        <option>1 Gbps</option><option>10 Gbps</option><option>2 x 10 Gbps</option><option>100 Gbps</option>
+      </select></label>
+    <label id="opcidr">On-premises CIDR<input name="network.onprem_cidr" placeholder="e.g. 172.16.0.0/12"></label>
+  </div>
+</section>
+
+<section class="card uc uc-migration">
+  <h2>7. Migration</h2>
+  <div class="grid">
+    <label>Migration tool
+      <select name="migration.tool">
+        <option value="mtc">Migration Toolkit for Containers (MTC)</option>
+        <option value="oadp">OADP backup / restore</option>
+        <option value="gitops">Redeploy from GitOps / CI</option>
+        <option value="mtv">Migration Toolkit for Virtualization (VMs)</option>
+      </select></label>
+    <label>Applications / namespaces<input name="migration.apps" placeholder="e.g. 40 namespaces"></label>
+    <label>Cut-over window<input name="migration.window" placeholder="e.g. weekends, 4 h"></label>
+    <label class="full">Migration details<textarea name="migration.details" placeholder="Waves, dependencies, data volumes…"></textarea></label>
+  </div>
+</section>
+
+<section class="card uc uc-dr">
+  <h2>7. Disaster recovery</h2>
+  <div class="grid">
+    <label>Primary site
+      <select name="dr.source">
+        <option value="onprem">On-premises (current state)</option>
+        <option value="oci">OCI primary region</option>
+      </select></label>
+    <label>DR OCI region<input name="dr_region" list="regions" placeholder="e.g. eu-amsterdam-1"></label>
+    <label>DR method
+      <select name="dr.method">
+        <option value="oadp">OADP backup / restore</option>
+        <option value="gitops">GitOps redeploy + OADP</option>
+        <option value="odf_rdr">ODF Regional-DR</option>
+        <option value="portworx">Portworx PX-DR</option>
+      </select></label>
+    <label>DR cluster state
+      <select name="dr.standby">
+        <option>Warm standby (running, scaled down)</option>
+        <option>Hot standby (full size)</option>
+        <option>Cold (built on demand)</option>
+      </select></label>
+    <label>RPO<input name="dr.rpo" placeholder="e.g. 15 min"></label>
+    <label>RTO<input name="dr.rto" placeholder="e.g. 4 h"></label>
+    <label class="full">DR details<textarea name="dr.details" placeholder="Which apps, test frequency, failover runbook owner…"></textarea></label>
+  </div>
+</section>
+
+<section class="card uc uc-hybrid">
+  <h2>7. Hybrid operation</h2>
+  <div class="grid">
+    <label>Fleet management
+      <select name="hybrid.mgmt">
+        <option value="acm">Red Hat Advanced Cluster Management</option>
+        <option value="separate">Separately managed clusters</option>
+      </select></label>
+    <label class="full">Workload placement<textarea name="hybrid.details" placeholder="Which workloads run where, and why."></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>8. Requirements and operations</h2>
+  <div class="grid">
+    <label>Compliance / regulation<input name="req.compliance" placeholder="e.g. DORA, GDPR"></label>
+    <label>Availability target<input name="req.availability" placeholder="e.g. 99.95 %"></label>
+    <label class="full">Environments (one per line: Name | Purpose | Location)
+      <textarea name="req.environments" placeholder="e.g. Production | Business workloads | eu-frankfurt-1&#10;Test | Pre-production testing | eu-frankfurt-1"></textarea></label>
+    <label>Backup
+      <select name="ops.backup"><option>OADP to OCI Object Storage</option><option>Kasten K10</option><option>Portworx PX-Backup</option><option>Other / existing tool</option></select></label>
+    <label>Monitoring
+      <select name="ops.monitoring"><option>OpenShift built-in monitoring</option><option>Built-in + OCI Monitoring</option><option>Third-party (Dynatrace, Datadog…)</option></select></label>
+    <label>Identity provider
+      <select name="ops.identity"><option>OCI IAM Identity Domain</option><option>Microsoft Entra ID</option><option>LDAP / Active Directory</option><option>Other OIDC</option></select></label>
+    <label>Delivered by
+      <select name="delivery"><option value="none">Not covered in SDD</option><option value="lift">Oracle Cloud Lift</option><option value="consulting">Oracle Consulting</option><option value="partner">Partner</option><option value="self">Customer team</option></select></label>
+    <label class="full">Additional notes<textarea name="notes"></textarea></label>
+  </div>
+</section>
+</form>
+
+<div id="status" class="status"></div>
+<div id="result"></div>
+</main>
+
+<div class="bar">
+  <button id="pickdir" title="Folder the SDD is saved into">Output folder: <b id="dirname">not chosen</b></button>
+  <button id="prev">Preview SDD</button>
+  <button class="primary" id="gen">Generate SDD</button>
+  <button id="save">Save inputs</button>
+  <button id="loadbtn">Load inputs</button>
+  <input type="file" id="loadfile" accept=".json" class="hidden">
+</div>
+
+<datalist id="regions">
+  <option>eu-frankfurt-1</option><option>eu-amsterdam-1</option><option>uk-london-1</option><option>uk-cardiff-1</option>
+  <option>eu-paris-1</option><option>eu-marseille-1</option><option>eu-milan-1</option><option>eu-madrid-1</option>
+  <option>eu-stockholm-1</option><option>eu-zurich-1</option><option>me-dubai-1</option><option>me-abudhabi-1</option>
+  <option>me-jeddah-1</option><option>me-riyadh-1</option><option>ap-mumbai-1</option><option>ap-hyderabad-1</option>
+  <option>ap-singapore-1</option><option>ap-tokyo-1</option><option>ap-sydney-1</option><option>us-ashburn-1</option>
+  <option>us-phoenix-1</option><option>us-chicago-1</option><option>ca-toronto-1</option><option>sa-saopaulo-1</option>
+</datalist>
+<datalist id="versions"><option>4.16</option><option>4.17</option><option>4.18</option><option>4.19</option><option>4.20</option></datalist>
+<datalist id="curstorage"><option>ODF on vSAN</option><option>vSphere CSI (VMFS / vSAN)</option><option>Portworx</option><option>NetApp Trident</option><option>NFS</option></datalist>
+
+<script>
+/*__ICONS__*/
+</script>
+<script>
+"use strict";
+// ---------------------------------------------------------------- dictionaries
+const SHAPES = {
+  std: ["VM.Standard.E5.Flex", "VM.Standard.E4.Flex", "VM.Standard3.Flex", "VM.Optimized3.Flex", "VM.DenseIO.E5.Flex"],
+  bm:  ["BM.Standard.E5.192", "BM.Standard.E4.128", "BM.Standard3.64", "BM.DenseIO.E5.128", "BM.Optimized3.36"],
+  gpu: ["VM.GPU.A10.1", "VM.GPU.A10.2", "BM.GPU.A10.4", "BM.GPU.L40S.4", "BM.GPU.A100-v2.8", "BM.GPU.H100.8"],
+};
+const USE_CASES = { greenfield: "Greenfield / modernisation", migration: "Migration to OCI", dr: "Disaster recovery on OCI", hybrid: "Hybrid (on-premises + OCI)", ai: "AI / GPU workloads" };
+const DEPLOY = { public: "OCI public region", sovereign: "OCI EU Sovereign Cloud", drcc: "OCI Dedicated Region (DRCC)", c3: "Compute Cloud@Customer (C3)" };
+const INSTALL = { assisted: "Red Hat Assisted Installer", agent_connected: "Agent-based Installer (connected)", agent_disconnected: "Agent-based Installer (disconnected / air-gapped)" };
+const STORAGE = { block: "OCI Block Volume CSI", fss: "OCI Block Volume CSI + OCI File Storage CSI", odf: "OpenShift Data Foundation (internal mode)", portworx: "Portworx Enterprise" };
+const CONN = { none: "None", vpn: "Site-to-site IPSec VPN", fastconnect: "FastConnect", both: "FastConnect + IPSec VPN backup" };
+const DR_METHOD = { oadp: "OADP (Velero) backup to Object Storage, restore in DR region", gitops: "GitOps redeploy + OADP for persistent data", odf_rdr: "ODF Regional-DR (async volume replication, ACM-managed)", portworx: "Portworx asynchronous DR (PX-DR)" };
+const MIG_TOOL = { mtc: "Migration Toolkit for Containers (MTC)", oadp: "OADP backup / restore", gitops: "Redeploy from GitOps / CI pipelines", mtv: "Migration Toolkit for Virtualization (VM workloads)" };
+const SOURCE = { "": "Not specified", othervirt: "OpenShift on other virtualization", vmware: "OpenShift on VMware vSphere", baremetal: "OpenShift on bare metal", aws: "OpenShift on AWS", azure: "OpenShift on Azure", k8s: "Other Kubernetes", other: "Other" };
+
+// ---------------------------------------------------------------- form helpers
+const F = document.getElementById("f");
+for (const [cls, list] of [["shape-std", SHAPES.std.concat(SHAPES.bm)], ["shape-bm", SHAPES.bm], ["shape-gpu", SHAPES.gpu]])
+  for (const s of document.querySelectorAll("select." + cls)) s.innerHTML = list.map(x => `<option>${x}</option>`).join("");
+
+function collect() {
+  const a = {};
+  for (const el of F.elements) {
+    if (!el.name) continue;
+    const v = el.type === "checkbox" ? el.checked : el.value.trim();
+    const parts = el.name.split("."); let o = a;
+    while (parts.length > 1) { const k = parts.shift(); o = o[k] = o[k] || {}; }
+    o[parts[0]] = v;
+  }
+  return a;
+}
+function fill(a) {
+  for (const el of F.elements) {
+    if (!el.name) continue;
+    const v = el.name.split(".").reduce((o, k) => (o && k in o ? o[k] : undefined), a);
+    if (v === undefined) continue;
+    if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+  }
+  refresh();
+}
+function refresh() {
+  const uc = F.use_case.value;
+  document.querySelectorAll(".uc").forEach(s => s.classList.toggle("hidden", !s.classList.contains("uc-" + uc)));
+  const needCurrent = uc === "migration" || uc === "hybrid" || (uc === "dr" && F["dr.source"].value === "onprem");
+  document.getElementById("current-toggle-wrap").classList.toggle("hidden", needCurrent);
+  document.getElementById("current-fields").classList.toggle("hidden", !(needCurrent || F["current.enabled"].checked));
+  if (uc === "ai") { F["gpu.enabled"].checked = true; }
+  document.querySelectorAll("[data-toggle]").forEach(c => document.getElementById(c.dataset.toggle).classList.toggle("hidden", !c.checked));
+  const conn = F["network.connectivity"].value;
+  document.getElementById("fcbw").classList.toggle("hidden", !(conn === "fastconnect" || conn === "both"));
+  document.getElementById("opcidr").classList.toggle("hidden", conn === "none");
+  document.getElementById("pool-workers").classList.toggle("hidden", F["cp.mode"].value === "compact");
+  // DR with on-prem primary needs connectivity
+  if (uc === "dr" && F["dr.source"].value === "onprem" && conn === "none") F["network.connectivity"].value = "vpn", refresh();
+}
+F.addEventListener("change", refresh);
+refresh();
+
+// ---------------------------------------------------------------- utils
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const num = (v, d = 0) => { const n = parseInt(v, 10); return isNaN(n) ? d : n; };
+const g = (a, path, d = "") => { const v = path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), a); return (v === undefined || v === null || v === "") ? d : v; };
+const isBM = s => String(s).toUpperCase().startsWith("BM.");
+const nodeIcon = s => /GPU/i.test(s) ? "gpu" : isBM(s) ? "bm" : "vm";
+function wrap(s, n) { const out = []; let cur = ""; for (const w of String(s).split(/\s+/)) { if (!w) continue; if ((cur + " " + w).trim().length > n) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out; }
+
+// ---------------------------------------------------------------- diagram engine (Oracle style guide)
+const INK = "#312D2A", OCI = "#AE562C";
+class Diagram {
+  constructor(title) { this.title = title; this.items = []; this.edges = []; }
+  node(kind, x, y, w, h, parent, extra) {
+    const ax = (parent ? parent.ax : 0) + x, ay = (parent ? parent.ay : 0) + y;
+    const n = Object.assign({ kind, x, y, w, h, ax, ay, parent }, extra || {});
+    this.items.push(n); return n;
+  }
+  text(t, x, y, w, h, opts = {}) { return this.node("text", x, y, w, h, opts.parent, { t, size: opts.size || 11, bold: !!opts.bold }); }
+  group(kind, label, x, y, w, h, parent) { return this.node("group", x, y, w, h, parent, { gkind: kind, label }); }
+  icon(key, cx, cy, opts = {}) { const s = opts.size || 44; return this.node("icon", cx - s / 2, cy - s / 2, s, s, opts.parent, { key, label: opts.label || "", lpos: opts.lpos || "bottom", border: !!opts.border }); }
+  box(label, x, y, w, h, parent, kind = "component") { return this.node("box", x, y, w, h, parent, { label, bkind: kind }); }
+  connect(a, b, o = {}) { this.edges.push(Object.assign({ a, b }, o)); }
+
+  // ---- render
+  svg() {
+    let maxX = 0, maxY = 0;
+    for (const n of this.items) { maxX = Math.max(maxX, n.ax + n.w + (n.kind === "icon" && n.lpos === "right" ? 160 : 0)); maxY = Math.max(maxY, n.ay + n.h + (n.kind === "icon" ? 34 : 0)); }
+    for (const e of this.edges) for (const p of (e.waypoints || [])) { maxX = Math.max(maxX, p[0]); maxY = Math.max(maxY, p[1] + 20); }
+    const W = Math.ceil(maxX + 20), H = Math.ceil(maxY + 20);
+    const out = [];
+    out.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="-10 -10 ${W} ${H}" font-family="Arial, Helvetica, sans-serif">`);
+    out.push(`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9" fill="none" stroke="${INK}" stroke-width="1.3"/></marker></defs>`);
+    out.push(`<rect x="-10" y="-10" width="${W}" height="${H}" fill="#FFFFFF"/>`);
+    const groups = this.items.filter(n => n.kind === "group"), rest = this.items.filter(n => n.kind !== "group");
+    for (const n of groups) out.push(this.drawGroup(n));
+    for (const n of rest.filter(n => n.kind === "box" || n.kind === "text")) out.push(this.drawNode(n));
+    for (const e of this.edges) out.push(this.drawEdge(e));
+    for (const n of rest.filter(n => n.kind === "icon")) out.push(this.drawNode(n));
+    out.push("</svg>");
+    return out.join("\n");
+  }
+  img(key, x, y, w, h) { const ic = OCI_ICONS[key]; return ic ? `<image x="${x}" y="${y}" width="${w}" height="${h}" xlink:href="${ic.src}" href="${ic.src}"/>` : ""; }
+  label(lines, x, y, opts = {}) {
+    const size = opts.size || 11, anchor = opts.anchor || "middle", lh = size + 3;
+    return lines.map((l, i) => `<text x="${x}" y="${y + i * lh}" font-size="${size}" text-anchor="${anchor}" fill="${opts.color || INK}"${(opts.bold && (opts.boldFirst ? i === 0 : true)) ? ' font-weight="bold"' : ""}>${esc(l)}</text>`).join("");
+  }
+  drawGroup(n) {
+    const { ax: x, ay: y, w, h, gkind: k } = n, lines = String(n.label).split("\n"); let s = "";
+    if (["region", "onprem", "internet", "thirdparty"].includes(k)) {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#F5F4F2" stroke="#9E9892" stroke-width="1"/>`;
+      s += k === "region" ? this.label(lines, x + 12, y + 20, { anchor: "start", bold: true, size: 12 }) : this.label(lines, x + w / 2, y + 20, { bold: true, size: 12 });
+    } else if (k === "vcn") {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${OCI}" stroke-width="2.2" stroke-dasharray="8 5"/>`;
+      s += this.label(lines.slice(0, 1), x + 10, y + 22, { anchor: "start", bold: true, size: 12, color: OCI }) + this.label(lines.slice(1), x + 10, y + 38, { anchor: "start", size: 11 });
+      s += this.img("vcn", x + w - 34, y - 14, 30, 30);
+    } else if (k === "subnet") {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${OCI}" stroke-width="1" stroke-dasharray="4 3"/>`;
+      s += this.label(lines.slice(0, 1), x + 10, y + 20, { anchor: "start", bold: true, size: 12, color: OCI }) + this.label(lines.slice(1), x + 10, y + 35, { anchor: "start", size: 11 });
+      s += this.img("subnet1", x + w - 46, y - 12, 22, 24) + this.img("subnet0", x + w - 72, y - 12, 22, 24);
+    } else { // tier
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#9E9892" stroke-width="1" stroke-dasharray="2 2"/>`;
+      s += this.label(lines, x + w / 2, y + 18, { size: 11.5 });
+    }
+    return s;
+  }
+  drawNode(n) {
+    const { ax: x, ay: y, w, h } = n;
+    if (n.kind === "text") return this.label(String(n.t).split("\n"), x, y + n.size, { anchor: "start", size: n.size, bold: n.bold });
+    if (n.kind === "box") {
+      const stroke = n.bkind === "thirdparty_component" ? INK : "#759C6C", lines = String(n.label).split("\n");
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#FCFBFA" stroke="${stroke}" stroke-width="1.2"/>` +
+        this.label(lines, x + w / 2, y + h / 2 - (lines.length - 1) * 7 + 4, { size: 11.5 });
+    }
+    // icon
+    const lines = n.label ? String(n.label).split("\n") : [];
+    let s = (n.border ? `<rect x="${x - 2}" y="${y - 2}" width="${w + 4}" height="${h + 4}" fill="#FFFFFF"/>` : "") + this.img(n.key, x, y, w, h);
+    const lh = 14;
+    if (lines.length) {
+      if (n.lpos === "right") s += this.label(lines, x + w + 6, y + h / 2 - (lines.length - 1) * lh / 2 + 4, { anchor: "start", size: 10.5 });
+      else if (n.lpos === "left") s += this.label(lines, x - 6, y + h / 2 - (lines.length - 1) * lh / 2 + 4, { anchor: "end", size: 10.5 });
+      else if (n.lpos === "top") s += this.label(lines, x + w / 2, y - 6 - (lines.length - 1) * lh, { size: 10.5 });
+      else s += this.label(lines, x + w / 2, y + h + 13, { size: 10.5 });
+    }
+    return s;
+  }
+  anchor(n, f) { return [n.ax + f[0] * n.w, n.ay + f[1] * n.h]; }
+  drawEdge(e) {
+    const a = e.a, b = e.b, ca = [a.ax + a.w / 2, a.ay + a.h / 2], cb = [b.ax + b.w / 2, b.ay + b.h / 2];
+    let ex = e.exit, en = e.entry; const wps = e.waypoints || [];
+    const t0 = wps.length ? wps[0] : cb, t1 = wps.length ? wps[wps.length - 1] : ca;
+    const side = (from, to) => Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]) ? (to[0] > from[0] ? [1, .5] : [0, .5]) : (to[1] > from[1] ? [.5, 1] : [.5, 0]);
+    ex = ex || side(ca, t0); en = en || side(cb, t1);
+    const p0 = this.anchor(a, ex), p1 = this.anchor(b, en);
+    let pts = [p0];
+    const vertFirst0 = ex[1] === 0 || ex[1] === 1;
+    const seq = [...wps, p1]; let prevVert = vertFirst0, cur = p0;
+    if (!wps.length && !e.straight) {
+      const vEnd = en[1] === 0 || en[1] === 1;
+      if (!vertFirst0 && !vEnd) { const mx = (p0[0] + p1[0]) / 2; pts.push([mx, p0[1]], [mx, p1[1]]); }
+      else if (vertFirst0 && vEnd) { const my = (p0[1] + p1[1]) / 2; pts.push([p0[0], my], [p1[0], my]); }
+      else if (vertFirst0) pts.push([p0[0], p1[1]]);
+      else pts.push([p1[0], p0[1]]);
+      pts.push(p1);
+    } else {
+      for (const q of seq) {
+        if (!e.straight && cur[0] !== q[0] && cur[1] !== q[1]) { pts.push(prevVert ? [cur[0], q[1]] : [q[0], cur[1]]); prevVert = !prevVert; }
+        else prevVert = cur[0] === q[0];
+        pts.push(q); cur = q;
+      }
+    }
+    pts = pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
+    const dash = e.kind === "dashed" ? ' stroke-dasharray="6 4"' : "";
+    let s = `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${INK}" stroke-width="1.2"${dash} marker-end="url(#ar)"${e.both ? ' marker-start="url(#ar)"' : ""}/>`;
+    // midpoint along path
+    let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let half = L / 2, mid = pts[0];
+    for (let i = 1; i < pts.length; i++) { if (half <= seg[i - 1]) { const t = seg[i - 1] ? half / seg[i - 1] : 0; mid = [pts[i - 1][0] + t * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + t * (pts[i][1] - pts[i - 1][1])]; break; } half -= seg[i - 1]; }
+    if (["fastconnect", "vpn", "rpc"].includes(e.kind)) {
+      const ic = OCI_ICONS[e.kind], bw = ic ? ic.w * 1.3 : 30, bh = ic ? ic.h * 1.3 : 20;
+      s += `<rect x="${mid[0] - bw / 2 - 3}" y="${mid[1] - bh / 2 - 2}" width="${bw + 6}" height="${bh + 4}" fill="#FFFFFF"/>` + this.img(e.kind, mid[0] - bw / 2, mid[1] - bh / 2, bw, bh);
+      if (e.label) s += this.label(String(e.label).split("\n"), mid[0], mid[1] + bh / 2 + 14, { size: 10.5 });
+    } else if (e.label) {
+      const w = String(e.label).length * 5.8 + 8;
+      s += `<rect x="${mid[0] - w / 2}" y="${mid[1] - 9}" width="${w}" height="16" fill="#FFFFFF"/>` + this.label([e.label], mid[0], mid[1] + 3, { size: 10.5 });
+    }
+    return s;
+  }
+}
+
+// ---------------------------------------------------------------- diagrams
+function diagCurrent(a) {
+  const c = a.current || {}, src = c.platform || "";
+  const cloud = src === "aws" || src === "azure";
+  const virt = src === "vmware" || src === "othervirt";
+  const nodeKey = src === "baremetal" ? "bm" : "vmg";
+  const nodeWord = src === "baremetal" ? "server" : virt ? "VM" : "node";
+  const masters = num(c.masters, 0), workers = num(c.workers, 0);
+  const d = new Diagram("Current state");
+  d.text(`Current state - ${g(a, "customer.name", "Customer")}${src ? " (" + SOURCE[src] + ")" : ""}`, 0, 0, 1100, 24, { size: 16, bold: true });
+
+  // users on the left
+  const usersG = d.group("internet", "Users / clients", 0, 40, 150, 540);
+  const usr = d.icon("users", 75, 290, { parent: usersG, label: "Application users\nand admins" });
+
+  // the site
+  const site = d.group(cloud ? "thirdparty" : "onprem", `${cloud ? "Public cloud" : "On-premises data center"} - ${g(a, "current.location", "location TBC")}`, 210, 40, 1000, 540);
+  d.icon("dc", 40, 40, { parent: site, size: 36 });
+
+  // network edge
+  const lb = d.icon("lb", 70, 250, { parent: site, label: "API / ingress\nload balancer" });
+
+  // OpenShift cluster
+  const cl = d.group("tier", `Red Hat OpenShift ${g(a, "current.version", "(version TBC)")}`, 150, 60, 560, 350, site);
+  const pool = (label, n, y, tag) => {
+    const t = d.group("tier", label, 20, y, 520, 110, cl);
+    const show = Math.min(n, 5), step = 520 / ((n > show ? show + 1 : show) + 1);
+    if (!n) d.text("count TBC", 230, 50, 100, 20, { parent: t, size: 11 });
+    for (let k = 0; k < show; k++) d.icon(nodeKey, step * (k + 1), 60, { parent: t, size: 32, label: `${tag} ${k + 1}` });
+    if (n > show) d.text(`+${n - show}`, step * (show + 1) - 12, 52, 40, 20, { parent: t, size: 13, bold: true });
+    return t;
+  };
+  const cp = pool(`Control plane${masters ? " - " + masters + " " + nodeWord + "s" : ""}`, masters, 40, "master");
+  const sizing = (c.cpu || c.mem) ? ` (${c.cpu || "?"} vCPU / ${c.mem || "?"} GB each)` : "";
+  const wk = pool(`Workers${workers ? " - " + workers + " " + nodeWord + "s" : ""}${sizing}`, workers, 165, "worker");
+  d.icon("containers", 110, 315, { parent: cl, size: 36, label: "Application pods" });
+  d.icon("container", 280, 315, { parent: cl, size: 36, label: `Registry: ${g(a, "current.registry", "TBC")}` });
+  d.icon("monitoring", 450, 315, { parent: cl, size: 36, label: `Monitoring: ${g(a, "current.monitoring", "TBC")}` });
+
+  // storage on the right
+  const stG = d.group("tier", "Storage", 740, 60, 230, 160, site);
+  const pv = d.icon("pv", 115, 70, { parent: stG, label: `Persistent volumes\n${g(a, "current.storage", "TBC")}` });
+
+  // notes
+  const notes = g(a, "current.notes", "");
+  if (notes) {
+    const nG = d.group("tier", "Notes", 740, 240, 230, 170, site);
+    d.text(wrap(notes, 34).slice(0, 8).join("\n"), 12, 30, 210, 130, { parent: nG, size: 10.5 });
+  }
+
+  // infrastructure layer
+  const infra = { baremetal: ["bm", "Bare metal servers (RHCOS installed directly)"], vmware: ["privcloud", "VMware vSphere (ESXi) cluster"], othervirt: ["privcloud", "Virtualization platform"],
+    aws: ["vmg", "AWS EC2 instances"], azure: ["vmg", "Azure virtual machines"], k8s: ["vmg", "Kubernetes nodes"], other: ["vmg", "Infrastructure"], "": ["vmg", "Infrastructure (TBC)"] }[src];
+  const inf = d.group("tier", "Infrastructure", 150, 430, 820, 90, site);
+  d.icon(infra[0], 60, 50, { parent: inf, size: 34, label: infra[1], lpos: "right" });
+  d.icon("switch", 520, 50, { parent: inf, size: 34, label: "Data center network", lpos: "right" });
+
+  d.connect(usr, lb, { kind: "dashed" });
+  d.connect(lb, cp, { exit: [1, .5], entry: [0, .5] });
+  d.connect(lb, wk, { exit: [1, .5], entry: [0, .5] });
+  d.connect(wk, pv, { label: "PVs", exit: [1, .5], entry: [0, .5], waypoints: [[925, wk.ay + 55], [925, pv.ay + pv.h / 2]] });
+  return d;
+}
+
+function diagTarget(a) {
+  const uc = a.use_case, conn = g(a, "network.connectivity", "none"), pub = g(a, "network.exposure") === "public";
+  const storage = g(a, "storage.type", "block"), dep = DEPLOY[a.deployment] || "OCI";
+  const d = new Diagram("Target architecture");
+  d.text(`Target architecture - Red Hat OpenShift on ${dep}`, 0, 0, 1100, 24, { size: 16, bold: true });
+  let x0 = 0, cpe = null, usr = null;
+  if (conn !== "none") {
+    const op = d.group("onprem", `On-premises DC${g(a, "network.onprem_cidr") ? "\n" + g(a, "network.onprem_cidr") : ""}`, 0, 40, 200, 640);
+    cpe = d.icon("cpe", 100, 320, { parent: op, label: "Edge router / CPE" }); x0 = 280;
+  } else if (pub) {
+    const net = d.group("internet", "Internet", 0, 40, 160, 640);
+    usr = d.icon("users", 80, 200, { parent: net, label: "Users" }); x0 = 220;
+  }
+  const reg = d.group("region", `${dep} - ${g(a, "region", "TBC")}`, x0, 40, 1200, 640);
+  const drg = conn !== "none" ? d.icon("drg", 50, 320, { parent: reg, size: 50, label: "DRG", lpos: "top" }) : null;
+  const vcn = d.group("vcn", `openshift-vcn\n${g(a, "network.vcn_cidr", "10.x.0.0/16 (TBC)")}`, 110, 40, 800, 570, reg);
+  const igw = pub ? d.icon("igw", 0, 120, { parent: vcn, size: 38, border: true, label: "IGW", lpos: "top" }) : null;
+  d.icon("nat", 800, 70, { parent: vcn, size: 38, border: true, label: "NAT GW", lpos: "right" });
+  const sgw = d.icon("sgw", 800, 420, { parent: vcn, size: 38, border: true, label: "Service GW", lpos: "top" });
+  let y = 60, elb = null;
+  if (pub) { const ps = d.group("subnet", "public subnet", 40, y, 720, 100, vcn); elb = d.icon("lb", 330, 62, { parent: ps, label: "External LB (apps)", lpos: "right" }); y += 120; }
+  const ph = 570 - y - 30;
+  const prv = d.group("subnet", "private subnet (all nodes)", 40, y, 720, ph, vcn);
+  const pools = [], cpShape = g(a, "cp.shape", "VM.Standard.E5.Flex"), wShape = g(a, "workers.shape", "VM.Standard.E5.Flex");
+  if (g(a, "cp.mode") === "compact") pools.push(["Compact cluster - 3 nodes (control plane + workloads)", 3, cpShape, "node"]);
+  else { pools.push([`Control plane - 3 x ${cpShape}`, 3, cpShape, "master"]); pools.push([`Workers - ${num(g(a, "workers.count", 3), 3)} x ${wShape}`, num(g(a, "workers.count", 3), 3), wShape, "worker"]); }
+  if (g(a, "bm.enabled")) pools.push([`Bare metal workers - ${num(g(a, "bm.count", 3), 3)} x ${g(a, "bm.shape")}`, num(g(a, "bm.count", 3), 3), g(a, "bm.shape"), "bm"]);
+  if (g(a, "infra.enabled")) pools.push([`Infra nodes - ${num(g(a, "infra.count", 3), 3)} x ${wShape}`, num(g(a, "infra.count", 3), 3), wShape, "infra"]);
+  if (g(a, "gpu.enabled") || uc === "ai") pools.push([`GPU workers - ${num(g(a, "gpu.count", 2), 2)} x ${g(a, "gpu.shape", "VM.GPU.A10.1")}`, num(g(a, "gpu.count", 2), 2), g(a, "gpu.shape", "VM.GPU.A10.1"), "gpu"]);
+  const cols = pools.length > 2 ? 2 : pools.length, pw = Math.floor((680 - 20 * (cols - 1)) / cols), rows = Math.ceil(pools.length / cols);
+  const rh = Math.min(150, Math.floor((ph - 150 - 15 * (rows - 1)) / rows)), tiers = [];
+  pools.forEach(([lbl, n, shape, tag], i) => {
+    const r = Math.floor(i / cols), ci = i % cols;
+    const t = d.group("tier", lbl, 20 + ci * (pw + 20), 50 + r * (rh + 15), pw, rh, prv);
+    const show = Math.min(n, 4), step = pw / (show + (n > show ? 1 : 0) + 1);
+    for (let k = 0; k < show; k++) d.icon(nodeIcon(shape), step * (k + 1), rh / 2 + 8, { parent: t, size: 34, label: `${tag} ${k + 1}` });
+    if (n > show) d.text(`+${n - show}`, step * (show + 1) - 15, rh / 2 - 2, 40, 20, { parent: t, size: 13, bold: true });
+    tiers.push(t);
+  });
+  const ilb = d.icon("lb", 250, ph - 50, { parent: prv, size: 38, label: "Internal LB (API, ingress)", lpos: "right" });
+  const sx = 1060;
+  d.icon("dns", sx, 90, { parent: reg, label: "OCI DNS" });
+  const bs = d.icon("block", sx, 220, { parent: reg, label: "Block Volumes" });
+  if (storage === "fss") d.icon("fss", sx, 340, { parent: reg, label: "File Storage" });
+  const obj = d.icon("obj", sx, 470, { parent: reg, label: "Object Storage\n(registry, backups)" });
+  if (storage === "odf" || storage === "portworx") d.box(storage === "odf" ? "ODF (Ceph) on worker\nBlock Volumes" : "Portworx on worker\nBlock Volumes", 940, 560, 230, 50, reg, "thirdparty_component");
+  if (elb) { d.connect(igw, elb); if (usr) d.connect(usr, igw, { kind: "dashed" }); }
+  if (drg) {
+    d.connect(cpe, drg, { kind: conn === "vpn" ? "vpn" : "fastconnect", both: true, label: CONN[conn] + (conn !== "vpn" && conn !== "none" ? " " + g(a, "network.fc_bw", "") : "") });
+    d.connect(drg, ilb, { both: true, exit: [.5, 1], entry: [0, .5], waypoints: [[x0 + 50, ilb.ay + ilb.h / 2]] });
+  }
+  const wt = tiers[tiers.length > 1 ? 1 : 0];
+  d.connect(wt, bs, { label: "CSI", exit: [1, .25], entry: [0, .5], waypoints: [[x0 + 975, wt.ay + wt.h * .25], [x0 + 975, bs.ay + bs.h / 2]] });
+  d.connect(sgw, obj);
+  return d;
+}
+
+function diagDR(a) {
+  const src = g(a, "dr.source", "oci"), method = g(a, "dr.method", "oadp");
+  const d = new Diagram("Disaster recovery");
+  d.text(`Disaster recovery - ${DR_METHOD[method]}`, 0, 0, 1100, 24, { size: 16, bold: true });
+  const side = (x, name, role, mirror) => {
+    const r = d.group("region", name, x, 40, 480, 470);
+    const [ox, gx] = mirror ? [320, 100] : [100, 380];
+    const v = d.group("vcn", "openshift-vcn (non-overlapping CIDR)", 30, 50, 420, 270, r);
+    const s = d.group("subnet", "private subnet", 20, 60, 380, 190, v);
+    const c = d.box(`OpenShift cluster\n${role}`, 90, 50, 200, 80, s, "thirdparty_component");
+    const o = d.icon("obj", ox, 385, { parent: r, size: 40, label: "Object Storage", lpos: "right" });
+    const gw = d.icon("drg", gx, 385, { parent: r, label: "DRG" });
+    return [gw, c, o];
+  };
+  let g1, c1, o1 = null;
+  if (src === "onprem") {
+    const op = d.group("onprem", `Primary - ${g(a, "current.location", "on-premises DC")}`, 0, 40, 480, 470);
+    c1 = d.box("OpenShift cluster\nactive (on-premises)", 140, 160, 200, 80, op, "thirdparty_component");
+    g1 = d.icon("cpe", 380, 385, { parent: op, label: "Edge router" });
+  } else [g1, c1, o1] = side(0, `Primary region - ${g(a, "region", "TBC")}`, "active", false);
+  const [g2, c2, o2] = side(620, `DR region - ${g(a, "dr_region", "TBC")}`, g(a, "dr.standby", "Standby").split(" (")[0], true);
+  const conn = g(a, "network.connectivity", "vpn");
+  d.connect(g1, g2, src === "onprem" ? { kind: conn === "vpn" ? "vpn" : "fastconnect", label: CONN[conn] || "VPN", both: true } : { kind: "rpc", label: "Remote peering", both: true });
+  if (method === "odf_rdr" || method === "portworx") d.connect(c1, c2, { label: method === "odf_rdr" ? "ODF async volume replication" : "Portworx async replication", exit: [1, .5], entry: [0, .5], straight: true });
+  if (o1) { d.connect(c1, o1); d.connect(o1, o2, { label: "bucket replication (backups)", exit: [.5, 1], entry: [.5, 1], waypoints: [[100, 530], [940, 530]] }); }
+  else d.connect(c1, o2, { label: "OADP backups to DR bucket", exit: [.5, 1], entry: [.5, 1], waypoints: [[240, 530], [940, 530]] });
+  d.connect(o2, c2);
+  return d;
+}
+
+// ---------------------------------------------------------------- markdown
+function table(head, rows) {
+  const cell = v => String(v ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+  return `| ${head.join(" | ")} |\n|${head.map(() => ":--").join("|")}|\n` + rows.map(r => `| ${r.map(cell).join(" | ")} |`).join("\n") + "\n";
+}
+const ABBR = [["ACM","Red Hat Advanced Cluster Management"],["AD","Availability Domain"],["API","Application Programming Interface"],["BM","Bare Metal"],["CIDR","Classless Inter-Domain Routing (IP range)"],["CPE","Customer Premises Equipment"],["CSI","Container Storage Interface"],["DNS","Domain Name System"],["DR","Disaster Recovery"],["DRG","Dynamic Routing Gateway"],["FD","Fault Domain"],["FSS","OCI File Storage Service"],["GPU","Graphics Processing Unit"],["HA","High Availability"],["IAM","Identity and Access Management"],["IdP","Identity Provider"],["IGW","Internet Gateway"],["IPSec","OCI Site-to-Site IPSec VPN"],["MFA","Multi-Factor Authentication"],["MTC","Migration Toolkit for Containers"],["MTV","Migration Toolkit for Virtualization"],["NAT","Network Address Translation (NAT Gateway)"],["NSG","Network Security Group"],["OADP","OpenShift API for Data Protection"],["OCI","Oracle Cloud Infrastructure"],["OCP","Red Hat OpenShift Container Platform"],["OCPU","Oracle CPU (one physical core)"],["ODF","OpenShift Data Foundation"],["RACI","Responsible, Accountable, Consulted, Informed"],["RBAC","Role-Based Access Control"],["RHCOS","Red Hat Enterprise Linux CoreOS"],["RPO","Recovery Point Objective"],["RTO","Recovery Time Objective"],["SGW","Service Gateway"],["SIEM","Security Information and Event Management"],["TBC","To Be Confirmed"],["VCN","Virtual Cloud Network"],["VM","Virtual Machine"],["VPN","Virtual Private Network"]];
+function buildMD(a, diagrams, ext) {
+  const uc = a.use_case, name = g(a, "customer.name", "[Customer]");
+  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  const md = [], toc = []; let n = 0, m = 0;
+  const H = t => { n++; m = 0; toc.push([1, `${n}. ${t}`, `sec-${n}`]); md.push(`\n<a id="sec-${n}"></a>\n\n# ${n}. ${t}\n`); };
+  const H2 = t => { m++; toc.push([2, `${n}.${m} ${t}`, `sec-${n}-${m}`]); md.push(`\n<a id="sec-${n}-${m}"></a>\n\n## ${n}.${m} ${t}\n`); };
+  const img = (k, alt) => { if (diagrams.includes(k)) md.push(`![${alt}](images/${k}.${ext})\n`); };
+  const gpu = g(a, "gpu.enabled") || uc === "ai", compact = g(a, "cp.mode") === "compact";
+  const conn = g(a, "network.connectivity", "none"), st = g(a, "storage.type");
+  const dl = g(a, "delivery", "none");
+
+  H("Document Control");
+  H2("Version Control");
+  md.push(table(["Version", "Author", "Date", "Comment"], [["1.0", g(a, "customer.author", "[Author]"), today, "Initial version"]]));
+  const team = String(a.team || "").split("\n").filter(l => l.trim()).map(l => l.split("|").map(s => s.trim()));
+  H2("Team");
+  md.push(team.length ? table(["Name", "E-Mail", "Role", "Company"], team.map(t => [0, 1, 2, 3].map(i => t[i] || ""))) : table(["Name", "E-Mail", "Role", "Company"], [["TBC", "", "", ""]]));
+  const abbrSlot = md.length; md.push("");
+  H2("Document Purpose");
+  md.push(`This document defines the solution for **${USE_CASES[uc].replace(/^./, c => c.toLowerCase())}** with Red Hat OpenShift on ${DEPLOY[a.deployment]} for ${name}: the business context, the requirements, the ${diagrams.includes("current-state") ? "current state, the " : ""}target architecture, the design decisions, the sizing, and the assumptions and risks. It is a living document and will be updated as the design is confirmed.\n`);
+
+  H("Business Context");
+  const who = [g(a, "customer.industry"), g(a, "customer.location")].filter(Boolean).join(", ");
+  H2("Customer Overview");
+  if (who) md.push(`*${name} – ${who}*\n`);
+  md.push((a.business_context || "[Describe the customer and what triggered this project.]") + "\n");
+  const goals = String(a.business_goals || "").split("\n").map(l => l.replace(/^[-*]\s*/, "").trim()).filter(Boolean);
+  if (goals.length) { H2("Business Goals"); md.push(goals.map(l => `- ${l}`).join("\n") + "\n"); }
+  H2("Workload Business Value");
+  md.push({
+    greenfield: "A new, customer-managed OpenShift platform on OCI gives application teams a consistent, scalable foundation for new and modernised applications, at OCI's predictable cost.",
+    migration: "Moving the existing OpenShift workloads to OCI keeps applications, pipelines and skills unchanged while exiting or reducing the current infrastructure.",
+    dr: "A standby OpenShift platform on OCI protects business-critical applications against the loss of the primary site, without building a second data center.",
+    hybrid: "Running OpenShift on-premises and on OCI, connected privately, lets each workload run where it fits best while both are operated the same way.",
+    ai: "Adding OCI GPU capacity to OpenShift lets data-science teams train and serve AI models on the same platform as their applications.",
+  }[uc] + "\n");
+
+  H("Requirements");
+  H2("Solution Requirements");
+  const req = [["Use case", USE_CASES[uc]], ["Deployment", DEPLOY[a.deployment]], ["Primary region", g(a, "region", "TBC")]];
+  if (uc === "dr") req.push(["DR region", g(a, "dr_region", "TBC")], ["RPO / RTO", `${g(a, "dr.rpo", "TBC")} / ${g(a, "dr.rto", "TBC")}`]);
+  if (g(a, "req.availability")) req.push(["Availability target", g(a, "req.availability")]);
+  md.push(table(["Item", "Requirement"], req));
+  H2("Regulations and Compliance");
+  md.push((g(a, "req.compliance") || "At the time this document was created, no regulatory or compliance requirements were specified.") + "\n");
+  H2("Environments");
+  const envs = String(g(a, "req.environments", "")).split("\n").filter(l => l.trim()).map(l => l.split("|").map(s => s.trim()));
+  md.push(table(["Environment", "Purpose", "Location"], envs.length ? envs.map(e => [e[0] || "", e[1] || "", e[2] || ""]) : [["TBC", "TBC", g(a, "region", "TBC")]]));
+  H2("High Availability and Disaster Recovery");
+  md.push((uc === "dr" ? `Disaster recovery to OCI ${g(a, "dr_region", "TBC")} with RPO ${g(a, "dr.rpo", "TBC")} and RTO ${g(a, "dr.rto", "TBC")} – see [Disaster Recovery](#sec-dr).` : "Baseline high availability within one OCI region (control plane and workers spread across Availability or Fault Domains). No disaster-recovery requirement was specified.") + "\n");
+
+  if (diagrams.includes("current-state")) {
+    const c = a.current || {};
+    H("Current State");
+    img("current-state", "Current state");
+    md.push(table(["Item", "Current"], [
+      ["Platform", SOURCE[c.platform || ""]], ["Location", c.location || "TBC"], ["OpenShift version", c.version || "TBC"],
+      ["Nodes", `${c.masters || "TBC"} control plane, ${c.workers || "TBC"} workers` + ((c.cpu || c.mem) ? ` (${c.cpu || "?"} vCPU / ${c.mem || "?"} GB each)` : "")],
+      ["Persistent storage", c.storage || "TBC"], ["Registry / monitoring", `${c.registry || "TBC"} / ${c.monitoring || "TBC"}`],
+    ]));
+    if (c.notes) md.push(`\n${c.notes}\n`);
+  }
+
+  H("Target Architecture");
+  img("target-architecture", "Target architecture");
+  md.push("\nStandard for every OpenShift on OCI deployment:\n\n" +
+    `- ${compact ? "Compact 3-node cluster (each node runs control plane and workloads)" : "3 control-plane nodes and dedicated worker nodes"}, spread across Availability Domains (multi-AD region) or Fault Domains (single-AD region).\n` +
+    "- RHCOS on OCI compute; OCI Cloud Controller Manager and Block Volume CSI driver installed.\n" +
+    "- Dedicated VCN and compartment; nodes in a private subnet; OCI Load Balancers for API and ingress; OCI DNS.\n" +
+    "- Customer-managed platform with the customer's own Red Hat OpenShift subscription.\n");
+
+  H("Design Decisions");
+  H2("Decision Summary");
+  md.push(table(["Decision", "Choice"], [
+    ["OpenShift version", g(a, "ocp_version", "TBC")], ["Installation method", INSTALL[a.install]],
+    ["Persistent storage", STORAGE[st]],
+    ["Application exposure", g(a, "network.exposure") === "public" ? "Public (internet-facing load balancer)" : "Private only"],
+    ["VCN CIDR", g(a, "network.vcn_cidr", "TBC")],
+    ["On-premises connectivity", CONN[conn] + ((conn === "fastconnect" || conn === "both") ? ` (${g(a, "network.fc_bw")})` : "")],
+    ["Backup", g(a, "ops.backup")], ["Monitoring", g(a, "ops.monitoring")], ["Identity provider", g(a, "ops.identity")],
+  ]));
+  H2("Installation");
+  md.push({
+    assisted: "The cluster is created in the Red Hat Hybrid Cloud Console, the OCI infrastructure is built by the OCI Resource Manager (Terraform) stack, and the installation is completed in the Red Hat console. Internet access to Red Hat is required.",
+    agent_connected: "An agent ISO is built with `openshift-install`, uploaded as a custom image, and the OCI infrastructure is created with the Resource Manager stack or the customer's own automation.",
+    agent_disconnected: "As agent-based, but all images come from a mirror registry inside the customer network; no internet access is needed during installation.",
+  }[a.install] + "\n");
+  H2("Storage");
+  md.push({
+    block: "OCI Block Volumes through the CSI driver provide ReadWriteOnce persistent volumes for stateful applications.",
+    fss: "OCI Block Volumes (CSI) for ReadWriteOnce volumes, plus OCI File Storage (CSI) for ReadWriteMany shared volumes.",
+    odf: "OpenShift Data Foundation runs on the worker nodes using OCI Block Volumes as disks and provides block, file and object storage classes. Requires an ODF entitlement and at least 3 storage nodes.",
+    portworx: "Portworx Enterprise runs on the worker nodes using OCI Block Volumes as disks, providing replicated block and shared volumes. Licensed separately.",
+  }[st] + ` Planned capacity: ${g(a, "storage.capacity_gb", "TBC")} GB.\n`);
+  H2("Networking");
+  md.push(`The cluster runs in its own VCN (${g(a, "network.vcn_cidr", "CIDR TBC")}) with private node subnets, NSGs per node role and route tables per subnet. ` +
+    (conn === "none" ? "No private connection to on-premises was requested." : `On-premises (${g(a, "network.onprem_cidr", "CIDR TBC")}) is reached through the DRG over ${CONN[conn]}. Address ranges must not overlap.`) + "\n");
+
+  if (uc === "migration") {
+    H("Migration Approach");
+    md.push(`Source: **${SOURCE[g(a, "current.platform", "")]}**. Tool: **${MIG_TOOL[g(a, "migration.tool")]}**. Scope: ${g(a, "migration.apps", "TBC")}. Cut-over window: ${g(a, "migration.window", "TBC")}.\n\n` +
+      "1. **Prepare** – build the target cluster, connect networks, mirror images.\n2. **Migrate** – move namespaces, configuration and persistent data with the chosen tool.\n3. **Validate** – application owners test functions and performance.\n4. **Cut over** – switch DNS and load balancers; keep the source as fallback until sign-off.\n");
+    if (g(a, "migration.details")) md.push("\n" + g(a, "migration.details") + "\n");
+  }
+  if (uc === "dr") {
+    H("Disaster Recovery");
+    md.splice(md.length - 1, 0, `\n<a id="sec-dr"></a>\n`);
+    img("disaster-recovery", "Disaster recovery");
+    md.push(table(["Item", "Design"], [
+      ["Primary site", g(a, "dr.source") === "onprem" ? `On-premises (${g(a, "current.location", "TBC")})` : `OCI ${g(a, "region", "TBC")}`],
+      ["DR site", `OCI ${g(a, "dr_region", "TBC")}`], ["Method", DR_METHOD[g(a, "dr.method")]],
+      ["RPO / RTO", `${g(a, "dr.rpo", "TBC")} / ${g(a, "dr.rto", "TBC")}`], ["DR cluster state", g(a, "dr.standby")],
+    ]));
+    md.push("\nApplication configuration is kept in Git so the DR cluster can be rebuilt or kept in sync. Failover is tested at least once a year.\n");
+    if (g(a, "dr.details")) md.push("\n" + g(a, "dr.details") + "\n");
+  }
+  if (uc === "hybrid") {
+    H("Hybrid Operation");
+    md.push(`The on-premises and OCI clusters are connected privately through the DRG (${CONN[conn]}). ` +
+      (g(a, "hybrid.mgmt") === "acm" ? "Both clusters are managed as one fleet with Red Hat Advanced Cluster Management (policies, application placement, observability)." : "Each cluster is managed separately with the same tooling and processes.") + "\n");
+    if (g(a, "hybrid.details")) md.push("\n" + g(a, "hybrid.details") + "\n");
+  }
+  if (gpu) {
+    H("GPU Workloads");
+    md.push(`A separate GPU worker pool of **${g(a, "gpu.count", "TBC")} x ${g(a, "gpu.shape", "TBC")}** is added. The NVIDIA GPU Operator and Node Feature Discovery are installed` +
+      (g(a, "gpu.openshift_ai") ? ", with Red Hat OpenShift AI for model development and serving" : "") + ". GPU shape availability and service limits are confirmed in the region before build.\n");
+  }
+
+  H("Sizing and Bill of Materials");
+  H2("Target Sizing");
+  const rows = [], add = (role, cnt, shape, ocpu, mem, boot) => rows.push([role, cnt, shape, isBM(shape) || /GPU/.test(shape) ? "fixed" : ocpu, isBM(shape) || /GPU/.test(shape) ? "fixed" : mem, boot]);
+  if (compact) add("Compact nodes", 3, g(a, "cp.shape"), g(a, "cp.ocpu"), g(a, "cp.mem"), g(a, "workers.boot_gb", 120));
+  else { add("Control plane", 3, g(a, "cp.shape"), g(a, "cp.ocpu"), g(a, "cp.mem"), 120); add("Workers", g(a, "workers.count"), g(a, "workers.shape"), g(a, "workers.ocpu"), g(a, "workers.mem"), g(a, "workers.boot_gb", 120)); }
+  if (g(a, "bm.enabled")) add("Bare metal workers", g(a, "bm.count"), g(a, "bm.shape"), "", "", 120);
+  if (g(a, "infra.enabled")) add("Infra nodes", g(a, "infra.count"), g(a, "workers.shape"), 4, 16, 120);
+  if (gpu) add("GPU workers", g(a, "gpu.count"), g(a, "gpu.shape"), "", "", 200);
+  md.push(table(["Role", "Nodes", "Shape", "OCPU / node", "Memory GB / node", "Boot GB"], rows));
+  md.push(`\nPersistent storage: ${g(a, "storage.capacity_gb", "TBC")} GB. ` + (uc === "dr" ? "The DR region needs the same sizing, or a reduced footprint for a warm standby. " : "") + "\n");
+  H2("Bill of Materials");
+  const bom = [["OCI Compute (shapes above)", "OCPU and memory per hour", "Per sizing table"], ["OCI Block Volume (boot and data)", "GB per month + performance units", "Per sizing table"], ["OCI Load Balancer", "Per hour + bandwidth", "2 (API, ingress)"]];
+  if (st === "fss") bom.push(["OCI File Storage", "GB per month", "TBC"]);
+  if (conn === "fastconnect" || conn === "both") bom.push(["OCI FastConnect port", "Port per hour", g(a, "network.fc_bw", "TBC")]);
+  bom.push(["OCI Object Storage (backup, registry)", "GB per month", "TBC"], ["Red Hat OpenShift subscription", "Customer-provided (not on OCI bill)", "TBC"]);
+  if (st === "odf") bom.push(["OpenShift Data Foundation", "Red Hat subscription", "TBC"]);
+  if (st === "portworx") bom.push(["Portworx Enterprise", "Portworx licence", "TBC"]);
+  md.push(table(["Item", "Metric", "Quantity"], bom));
+  md.push("\nFinal part numbers and prices come from the Oracle quote. Confirm OCI service limits before build.\n");
+
+  H("Security and Operations");
+  H2("Mandatory Security Best Practices");
+  md.push(table(["Category", "Topic", "Details"], [
+    ["User management", "IAM default domain", "MFA enforced for all non-federated users"],
+    ["User management", "Emergency users", "At most three break-glass accounts, not federated, credentials stored securely"],
+    ["User management", "OCI administrators", "Federated from the corporate IdP"],
+    ["Cloud posture", "OCI Cloud Guard", "Enabled at the root compartment"],
+    ["Cloud posture", "Vulnerability Scanning", "Enabled for the compute hosts"],
+    ["Monitoring", "Logging / SIEM", "OCI Audit and service logs forwarded to the customer SIEM"],
+    ["Cost", "Budgets", "Budget and alerts on the OpenShift compartment"],
+  ]));
+  md.push("\nDeviations from these practices must be approved by the customer.\n");
+  H2("Platform Security");
+  md.push(table(["Area", "Baseline"], [
+    ["Network", "Nodes in private subnets, NSGs per node role, exposure only through load balancers"],
+    ["Data", "Encryption at rest (OCI-managed or Vault keys) and TLS in transit"],
+    ["Cluster", `OpenShift RBAC with ${g(a, "ops.identity")}, network policies`],
+  ]));
+  H2("Support Model");
+  md.push("OCI infrastructure: Oracle Support. OpenShift: Red Hat Support (customer subscription). Day-2 operations: customer or chosen partner.\n");
+
+  H("Assumptions and Risks");
+  H2("Assumptions");
+  const as = ["The customer provides tenancy access and required service limits.", "The customer owns valid Red Hat OpenShift subscriptions.", "IP ranges do not overlap with existing networks.", "Application testing is done by the customer's application owners.", "Anything not described in this document is out of scope."];
+  if (conn !== "none") as.splice(3, 0, `${CONN[conn]} is in place before workloads move.`);
+  md.push(as.map(x => `- ${x}`).join("\n") + "\n");
+  H2("Risks");
+  const rk = [["Shape or capacity not available in the region", "Confirm shapes and service limits early"], ["Red Hat subscription not ready at build time", "Confirm entitlement before installation"]];
+  if (conn === "fastconnect" || conn === "both") rk.push(["FastConnect lead time delays the project", "Order early; use IPSec VPN in the meantime"]);
+  if (conn !== "none") rk.push(["Overlapping IP ranges", "Agree the IP plan before build"]);
+  if (st === "odf" || st === "portworx") rk.push([`${st === "odf" ? "ODF" : "Portworx"} licensing not in place`, "Confirm licences with the vendor"]);
+  if (gpu) rk.push(["GPU capacity limited in the region", "Reserve capacity or choose another region"]);
+  if (a.install === "agent_disconnected") rk.push(["Mirror registry missing images or operators", "Validate the mirror before installation"]);
+  if (uc === "migration") rk.push(["Applications depend on source-specific features", "Assess applications and run a pilot migration"]);
+  if (uc === "dr") rk.push(["Failover not tested", "Run a DR test before go-live and yearly after"]);
+  md.push(table(["Risk ID", "Risk", "Mitigation"], rk.map((r, i) => [`RI${String(i + 1).padStart(2, "0")}`, ...r])));
+
+  if (dl !== "none") {
+    H("Delivery");
+    H2("Scope and Deliverables");
+    md.push(`Delivered by **${{ lift: "Oracle Cloud Lift", consulting: "Oracle Consulting", partner: "a partner", self: "the customer team" }[dl]}**. Deliverables: the deployed platform as described here, this document as built, and a knowledge-transfer session.\n`);
+    H2("Implementation RACI");
+    const r = [["Tenancy access and service limits", "I", "R/A"], ["Landing zone and network", "R", "A"], ["OpenShift installation", "R", "A"], ["Storage, backup and monitoring setup", "R", "A"]];
+    if (uc === "migration") r.push(["Workload migration", "C", "R/A"]);
+    if (uc === "dr") r.push(["DR setup and failover test", "R", "A"]);
+    r.push(["Application testing", "-", "R/A"], ["Handover and knowledge transfer", "R", "A"]);
+    md.push(table(["Activity", "Delivery team", "Customer"], r));
+    md.push("\nR = Responsible, A = Accountable, C = Consulted, I = Informed.\n");
+    H2("Transition and Acceptance");
+    md.push("At the end of the project a closure session hands the environment over to the customer, who confirms acceptance. Delivery-team access is then removed.\n");
+  }
+  if (a.notes) { H("Additional Notes"); md.push(a.notes + "\n"); }
+  H("Annex – References");
+  md.push("- [OpenShift on OCI quickstart](https://github.com/oracle-quickstart/oci-openshift)\n- [Red Hat – Installing on OCI](https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/installing_on_oci/)\n- [OCI Landing Zone](https://docs.oracle.com/en-us/iaas/Content/cloud-adoption-framework/landing-zone-v2.htm)\n- [OCI Security Best Practices](https://docs.oracle.com/en-us/iaas/Content/Security/Concepts/security_guide.htm)\n");
+
+  // abbreviations used in this document
+  const body = md.join("\n");
+  const used = ABBR.filter(([t]) => new RegExp(`\\b${t}\\b`).test(body));
+  const abbrMd = []; m = 2;
+  md[abbrSlot] = `\n<a id="sec-1-3"></a>\n\n## 1.3 Abbreviations and Acronyms\n\n` + table(["Term", "Meaning"], used);
+  // renumber document purpose to 1.4
+  const i = md.findIndex(x => x.includes('<a id="sec-1-3"></a>') && x.includes("Document Purpose"));
+  if (i >= 0) md[i] = md[i].replace(/sec-1-3/, "sec-1-4").replace("1.3 Document Purpose", "1.4 Document Purpose");
+  const ti = toc.findIndex(t => t[2] === "sec-1-3"); toc[ti] = [2, "1.4 Document Purpose", "sec-1-4"]; toc.splice(ti, 0, [2, "1.3 Abbreviations and Acronyms", "sec-1-3"]);
+
+  // title, summary and contents at the top
+  const head = [`# ${name} – Red Hat OpenShift on OCI\n## Solution Definition Document – ${USE_CASES[uc]}\n`,
+    "**Document Summary**\n",
+    `This document describes ${USE_CASES[uc].replace(/^./, c => c.toLowerCase())} with Red Hat OpenShift on ${DEPLOY[a.deployment]} for ${name}.\n`,
+    table(["Item", "Value"], [["Customer", name], ["Use case", USE_CASES[uc]], ["Deployment", DEPLOY[a.deployment]], ["Region", g(a, "region", "TBC") + (uc === "dr" ? ` (DR: ${g(a, "dr_region", "TBC")})` : "")], ["OpenShift version", g(a, "ocp_version", "TBC")], ["Persistent storage", STORAGE[st]], ["Connectivity", CONN[conn]], ["Status / date", `Version 1.0 – ${today}`]]),
+    "\n**Contents** – click a heading to go to it.\n",
+    toc.map(([lv, t, id]) => `${lv === 2 ? "  " : ""}- [${t}](#${id})`).join("\n") + "\n"];
+  return head.concat(md).join("\n");
+}
+
+// ---------------------------------------------------------------- preview (tiny md -> html)
+function mdToHtml(md, svgs) {
+  const lines = md.split("\n"), out = []; let i = 0;
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/`(.+?)`/g, "<code>$1</code>").replace(/\[(.+?)\]\((#.+?)\)/g, '<a href="$2">$1</a>').replace(/\[(.+?)\]\(([^#].*?)\)/g, '<a href="$2" target="_blank">$1</a>');
+  while (i < lines.length) {
+    const l = lines[i];
+    let m;
+    if ((m = l.match(/^<a id="([\w-]+)"><\/a>$/))) { out.push(`<a id="${m[1]}"></a>`); i++; }
+    else if ((m = l.match(/^!\[(.*)\]\(images\/(.+)\.\w+\)/))) { out.push(`<div class="svgwrap">${svgs[m[2]] || ""}</div>`); i++; }
+    else if (l.startsWith("## ")) { out.push(`<h3>${inline(l.slice(3))}</h3>`); i++; }
+    else if (l.startsWith("# ")) { out.push(`<h2>${inline(l.slice(2))}</h2>`); i++; }
+    else if (l.startsWith("|")) {
+      const rows = []; while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
+      out.push("<table><tr>" + cells(rows[0]).map(c => `<th>${inline(c)}</th>`).join("") + "</tr>" + rows.slice(2).map(r => "<tr>" + cells(r).map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>");
+    }
+    else if (/^\s*(- |\d+\. )/.test(l)) {
+      const ol = /^\d/.test(l), items = []; while (i < lines.length && /^\s*(- |\d+\. )/.test(lines[i])) items.push(lines[i++]);
+      out.push(`<${ol ? "ol" : "ul"}>` + items.map(t => `<li${/^\s/.test(t) ? ' style="margin-left:22px"' : ""}>${inline(t.replace(/^\s*(- |\d+\. )/, ""))}</li>`).join("") + `</${ol ? "ol" : "ul"}>`);
+    }
+    else if (l.trim() === "---") { out.push("<hr>"); i++; }
+    else if (l.trim()) { out.push(`<p>${inline(l)}</p>`); i++; }
+    else i++;
+  }
+  return out.join("\n").replace(/^<h2>/, "<h1>").replace(/^(<h1>.*?)<\/h2>/, "$1</h1>");
+}
+
+// ---------------------------------------------------------------- zip (store) + png
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) { // files: [{name, data:Uint8Array}]
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)), dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate());
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + sz;
+  }
+  const cs = central.reduce((s, p) => s + p.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+function svgToPng(svg, scale = 2) {
+  return new Promise(res => {
+    const m = svg.match(/width="(\d+)" height="(\d+)"/), w = +m[1], h = +m[2];
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale; const x = c.getContext("2d"); x.scale(scale, scale); x.drawImage(img, 0, 0, w, h); c.toBlob(b => b ? b.arrayBuffer().then(ab => res(new Uint8Array(ab))) : res(null), "image/png"); } catch (e) { res(null); } };
+    img.onerror = () => res(null);
+    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+  });
+}
+function download(blob, name) { const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+
+// ---------------------------------------------------------------- output folder (File System Access API, Edge / Chrome)
+const DB = () => new Promise((res, rej) => { const r = indexedDB.open("sdd-generator", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function kv(key, val) {
+  const db = await DB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("kv", val === undefined ? "readonly" : "readwrite"), s = tx.objectStore("kv");
+    const r = val === undefined ? s.get(key) : s.put(val, key);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+let OUTDIR = null;
+async function pickFolder() {
+  if (!window.showDirectoryPicker) { alert("This browser cannot save into a folder. Please use Microsoft Edge or Google Chrome."); return null; }
+  try {
+    OUTDIR = await window.showDirectoryPicker({ id: "openshift-sdd", mode: "readwrite" });
+    await kv("outdir", OUTDIR);
+    document.getElementById("dirname").textContent = OUTDIR.name;
+    return OUTDIR;
+  } catch (e) { return null; }
+}
+async function ensureFolder() {
+  if (!window.showDirectoryPicker) return null;
+  if (!OUTDIR) { try { OUTDIR = await kv("outdir"); } catch (e) { OUTDIR = null; } }
+  if (OUTDIR) {
+    let p = await OUTDIR.queryPermission({ mode: "readwrite" });
+    if (p !== "granted") p = await OUTDIR.requestPermission({ mode: "readwrite" });
+    if (p === "granted") return OUTDIR;
+  }
+  document.getElementById("status").textContent = "Choose the folder to save the SDD into (for example this page's 'version 4' folder).";
+  return pickFolder();
+}
+async function saveToFolder(root, sub, files) {
+  const dir = await root.getDirectoryHandle(sub, { create: true });
+  for (const f of files) {
+    const parts = f.name.split("/"); let d = dir;
+    while (parts.length > 1) d = await d.getDirectoryHandle(parts.shift(), { create: true });
+    const w = await (await d.getFileHandle(parts[0], { create: true })).createWritable();
+    await w.write(f.data); await w.close();
+  }
+  return `${root.name}\\${sub}`;
+}
+(async () => { try { const h = await kv("outdir"); if (h) { OUTDIR = h; document.getElementById("dirname").textContent = h.name; } } catch (e) {} })();
+document.getElementById("pickdir").onclick = pickFolder;
+
+function standaloneHtml(title, body) {
+  const css = [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith("#result") || t.startsWith(":root") || t.startsWith("body")).join("\n").replace(/#result /g, "");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}\nbody{max-width:1100px;margin:24px auto;padding:0 24px}</style></head><body><div class="doc">${body}</div></body></html>`;
+}
+
+// ---------------------------------------------------------------- generate
+function buildDoc(a) {
+  const uc = a.use_case, diags = {};
+  if (uc === "migration" || uc === "hybrid" || (uc === "dr" && g(a, "dr.source") === "onprem") || g(a, "current.enabled")) diags["current-state"] = diagCurrent(a).svg();
+  diags["target-architecture"] = diagTarget(a).svg();
+  if (uc === "dr") diags["disaster-recovery"] = diagDR(a).svg();
+  return diags;
+}
+function validName(a) {
+  if (g(a, "customer.name")) return true;
+  alert("Please enter the customer name."); F["customer.name"].focus(); return false;
+}
+function preview() {
+  const a = collect(); if (!validName(a)) return;
+  const diags = buildDoc(a), md = buildMD(a, Object.keys(diags), "png");
+  document.getElementById("result").innerHTML = `<div class="doc">${mdToHtml(md, diags)}</div>`;
+  document.getElementById("status").textContent = "Preview only – nothing saved. If it looks right, click Generate SDD.";
+  document.getElementById("status").scrollIntoView({ behavior: "smooth" });
+}
+async function generate() {
+  const a = collect(); if (!validName(a)) return;
+  const btn = document.getElementById("gen"), st = document.getElementById("status");
+  const root = await ensureFolder();   // must run first, while the click still counts as a user action
+  btn.disabled = true; st.textContent = "Generating…";
+  try {
+    const diags = buildDoc(a);
+    const enc = new TextEncoder(), files = [], keys = Object.keys(diags);
+    let ext = "png";
+    for (const k of keys) {
+      files.push({ name: `images/${k}.svg`, data: enc.encode(diags[k]) });
+      const png = await svgToPng(diags[k]);
+      if (png) files.push({ name: `images/${k}.png`, data: png }); else ext = "svg";
+    }
+    const slug = (g(a, "customer.name").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "customer");
+    const md = buildMD(a, keys, ext);
+    const docHtml = mdToHtml(md, diags);
+    files.unshift({ name: `${slug}-openshift-sdd.md`, data: enc.encode(md) });
+    files.push({ name: `${slug}-openshift-sdd.html`, data: enc.encode(standaloneHtml(g(a, "customer.name") + " – OpenShift on OCI SDD", docHtml)) });
+    files.push({ name: "inputs.json", data: enc.encode(JSON.stringify(a, null, 2)) });
+    document.getElementById("result").innerHTML = `<div class="doc">${docHtml}</div>`;
+    const where = root ? await saveToFolder(root, `${slug}-sdd`, files) : null;
+    if (where) st.textContent = `Saved to ${where} – ${slug}-openshift-sdd.md, .html and ${keys.length} diagram(s) in images/. Preview below.`;
+    else { download(zip(files), `${slug}-openshift-sdd.zip`); st.textContent = `This browser cannot write to a folder, so a zip was downloaded instead. Preview below.`; }
+    document.getElementById("result").scrollIntoView({ behavior: "smooth" });
+  } catch (e) { console.error(e); st.textContent = "Error: " + e.message; }
+  btn.disabled = false;
+}
+document.getElementById("gen").onclick = generate;
+document.getElementById("prev").onclick = preview;
+document.getElementById("save").onclick = () => { const a = collect(); download(new Blob([JSON.stringify(a, null, 2)], { type: "application/json" }), `${(g(a, "customer.name", "sdd")).replace(/\W+/g, "-").toLowerCase()}-inputs.json`); };
+document.getElementById("loadbtn").onclick = () => document.getElementById("loadfile").click();
+document.getElementById("loadfile").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => fill(JSON.parse(t))); e.target.value = ""; };
+</script>
+</body>
+</html>
+

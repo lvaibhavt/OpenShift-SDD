@@ -75,7 +75,7 @@
   <div class="grid">
     <label>Use case
       <select name="use_case" id="use_case">
-        <option value="greenfield">Greenfield / modernisation</option>
+        <option value="greenfield">Greenfield (new environment)</option>
         <option value="migration">Migration to OCI</option>
         <option value="dr">Disaster recovery on OCI</option>
         <option value="hybrid">Hybrid (on-premises + OCI)</option>
@@ -323,7 +323,7 @@ const SHAPES = {
   bm:  ["BM.Standard.E5.192", "BM.Standard.E4.128", "BM.Standard3.64", "BM.DenseIO.E5.128", "BM.Optimized3.36"],
   gpu: ["VM.GPU.A10.1", "VM.GPU.A10.2", "BM.GPU.A10.4", "BM.GPU.L40S.4", "BM.GPU.A100-v2.8", "BM.GPU.H100.8"],
 };
-const USE_CASES = { greenfield: "Greenfield / modernisation", migration: "Migration to OCI", dr: "Disaster recovery on OCI", hybrid: "Hybrid (on-premises + OCI)", ai: "AI / GPU workloads" };
+const USE_CASES = { greenfield: "Greenfield (new environment)", migration: "Migration to OCI", dr: "Disaster recovery on OCI", hybrid: "Hybrid (on-premises + OCI)", ai: "AI / GPU workloads" };
 const DEPLOY = { public: "OCI public region", sovereign: "OCI EU Sovereign Cloud", drcc: "OCI Dedicated Region (DRCC)", c3: "Compute Cloud@Customer (C3)" };
 const INSTALL = { assisted: "Red Hat Assisted Installer", agent_connected: "Agent-based Installer (connected)", agent_disconnected: "Agent-based Installer (disconnected / air-gapped)" };
 const STORAGE = { block: "OCI Block Volume CSI", fss: "OCI Block Volume CSI + OCI File Storage CSI", odf: "OpenShift Data Foundation (internal mode)", portworx: "Portworx Enterprise" };
@@ -691,7 +691,7 @@ function buildMD(a, diagrams, ext) {
   if (goals.length) { H2("Business Goals"); md.push(goals.map(l => `- ${l}`).join("\n") + "\n"); }
   H2("Workload Business Value");
   md.push({
-    greenfield: "A new, customer-managed OpenShift platform on OCI gives application teams a consistent, scalable foundation for new and modernised applications, at OCI's predictable cost.",
+    greenfield: "A new, customer-managed OpenShift platform on OCI gives application teams a consistent, scalable foundation for new applications, at OCI's predictable cost.",
     migration: "Moving the existing OpenShift workloads to OCI keeps applications, pipelines and skills unchanged while exiting or reducing the current infrastructure.",
     dr: "A standby OpenShift platform on OCI protects business-critical applications against the loss of the primary site, without building a second data center.",
     hybrid: "Running OpenShift on-premises and on OCI, connected privately, lets each workload run where it fits best while both are operated the same way.",

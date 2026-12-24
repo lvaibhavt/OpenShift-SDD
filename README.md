@@ -14,3 +14,7 @@ Or download `OpenShift-SDD-Generator.html` (**Download raw file**) and double-cl
 ## Build files
 
 `build/` holds the author-side sources: `page.html` (the page), `icons.js` (toolkit icons exported to SVG by `export_icons.py`), and `build_page.py`, which combines them into the single HTML file.
+
+## Example SDD (version 5)
+
+[OpenShift Solution Definition Document, version 5](version-5/OpenShift-Solution-Definition-Document-v5.md) is a condensed SDD for an example customer, ABC Company, migrating OpenShift from on-premises to OCI. Under **OpenShift Installation Options**, click an installer to show or hide its animated workflow.

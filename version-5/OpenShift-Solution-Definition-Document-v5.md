@@ -196,7 +196,16 @@ The design follows the [Oracle Enterprise Landing Zone v2](https://docs.oracle.c
 
 </details>
 
-With each option, the OCI resources can be created with the [Terraform stack from Oracle](https://github.com/oracle-quickstart/oci-openshift).
+<details>
+<summary><b>Manual installation</b> – For customers who must use their own DNS and load balancer. No OCI stack, OCI Load Balancer or OCI DNS. Works with or without internet access. <i>Click to show or hide the workflow.</i></summary>
+
+<br>
+
+![Manual installation workflow: create the network by hand, set up your own DNS and load balancer, create the ISO on a workstation, import it as a custom image, launch the nodes, automatic installation](animations/manual-install.gif)
+
+</details>
+
+With the first three options, the OCI resources can be created with the [Terraform stack from Oracle](https://github.com/oracle-quickstart/oci-openshift). With the manual installation, every resource is created by hand.
 
 ### OpenShift Storage Options
 
